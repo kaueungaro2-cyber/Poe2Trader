@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>ExileVault v3 — PoE 2 Quantitative Overlay</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Click-Through Warning Banner -->
+  <div id="clickThroughBanner" class="click-through-banner hidden">
+    <span>👻 MODO CLICK-THROUGH ATIVO — Cliques passam para o PoE 2 • Pressione <b id="ctHotkeyHint">Alt+E</b> para destravar</span>
+  </div>
+
+  <!-- MINI HUD MODE -->
+  <div id="miniHud" class="mini-hud hidden">
+    <div class="mini-drag">
+      <span class="mini-logo">◆ EXILEVAULT</span>
+      <div class="mini-ticker">
+        <span class="pill pill-div">1 Div = <b id="miniDivEx">—</b> Ex</span>
+        <span class="pill pill-chaos">1 Div = <b id="miniDivChaos">—</b> Ch</span>
+      </div>
+      <div class="mini-best" id="miniBestRoute" title="Clique para expandir">
+        <span class="mini-best-label">TOP ROTA:</span>
+        <span id="miniBestText">Escaneando mercado...</span>
+      </div>
+      <div class="mini-profit">Sessão: <b id="miniSessionProfit" class="text-green">+0.00 Div</b></div>
+    </div>
+    <div class="mini-actions">
+      <button id="btnMiniExpand" class="icon-btn" title="Expandir">⤢</button>
+      <button id="btnMiniLock" class="icon-btn" title="Click-Through">👻</button>
+      <button id="btnMiniHide" class="icon-btn" title="Ocultar">—</button>
+    </div>
+  </div>
+
+  <!-- FLOATING ANGE COMPANION CARD -->
+  <div id="companionHud" class="companion-hud hidden">
+    <div class="comp-header">
+      <div class="comp-drag">
+        <span class="mini-logo">🎯 ANGE COMPANION</span>
+        <span class="comp-step-pill" id="compStepPill">Passo 1 / 3</span>
+      </div>
+      <div class="mini-actions">
+        <button id="btnCompExpand" class="icon-btn" title="Voltar ao Overlay Completo">⤢</button>
+        <button id="btnCompHide" class="icon-btn" title="Ocultar">—</button>
+      </div>
+    </div>
+    <div class="comp-body" id="compBody"></div>
+    <div class="comp-footer">
+      <button id="btnCompPrev" class="btn-chip">← Anterior</button>
+      <span id="compRouteProfit" class="text-green" style="font-weight:800;font-size:12px">+0.00 Div</span>
+      <button id="btnCompNext" class="btn-primary" style="padding:6px 12px">Próximo →</button>
+    </div>
+  </div>
+
+  <!-- PASSIVE OCR CROP MODAL (#1) -->
+  <div id="ocrModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="pane-header">
+        <span>📸 Leitor Passivo de Order Book da Ange (OCR Local • 100% Legal)</span>
+        <button id="btnCloseOcrModal" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:6px">
+          Arraste um retângulo ao redor dos números de <b>Bid / Ask (Market Ratio)</b> na tela da Ange abaixo e clique em <b>Ler Números com OCR</b>. A área selecionada fica salva para próximas capturas!
+        </div>
+        <div class="ocr-canvas-wrap" id="ocrCanvasWrap">
+          <canvas id="ocrCanvas"></canvas>
+        </div>
+        <div class="ocr-footer-row">
+          <div id="ocrStatusText" class="text-dim" style="font-size:11.5px;flex:1">Selecione a área do Order Book e clique em Ler.</div>
+          <button id="btnOcrRecapture" class="btn-chip">📷 Nova Captura</button>
+          <button id="btnOcrRun" class="btn-primary">🔍 Ler Números com OCR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL OVERLAY SHELL -->
+  <div id="appShell" class="app-shell">
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <div class="brand">
+          <span class="brand-gem">◆</span>
+          <div>
+            <div class="brand-name">EXILEVAULT <span style="font-size:9px;color:var(--divine)">v3</span></div>
+            <div class="brand-sub">PoE 2 Quantitative Overlay</div>
+          </div>
+        </div>
+        <span class="legal-badge" title="100% passivo: sem leitura de memória, sem macros, sem cookies">✓ GGG-LEGAL</span>
+
+        <div class="live-rates">
+          <div class="rate-chip"><span class="dot dot-div"></span><span>1 Div = <b id="hdrDivEx">—</b> Ex</span></div>
+          <div class="rate-chip"><span class="dot dot-chaos"></span><span>1 Div = <b id="hdrDivChaos">—</b> Ch</span></div>
+          <div class="rate-chip"><span class="dot dot-ex"></span><span>1 Ch = <b id="hdrChaosEx">—</b> Ex</span></div>
+          <div class="rate-chip rate-clock" id="snapshotClock">⏱ Snap: —</div>
+          <div class="rate-chip hidden" id="fallbackBadge" style="border-color:var(--amber);color:#fcd34d">⚠️ Fallback: poe.ninja</div>
+        </div>
+      </div>
+
+      <div class="titlebar-right">
+        <select id="leagueSelect" class="league-select" title="Selecionar Liga"></select>
+        <button id="btnRefresh" class="btn-chip" title="Atualizar cotações">
+          <span id="refreshIcon">↻</span> <span id="lastUpdateText">Carregando...</span>
+        </button>
+        <div class="opacity-wrap" title="Opacidade">
+          <span>◐</span><input type="range" id="opacitySlider" min="40" max="100" value="94" />
+        </div>
+        <div class="win-controls">
+          <button id="btnMiniMode" class="icon-btn" title="Mini HUD">▬</button>
+          <button id="btnClickThrough" class="icon-btn" title="Click-Through">👻</button>
+          <button id="btnMinimize" class="icon-btn" title="Ocultar">—</button>
+          <button id="btnClose" class="icon-btn icon-btn-danger" title="Fechar">✕</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-layout">
+      <nav class="sidebar">
+        <button class="nav-item active" data-tab="arbitrage"><span class="nav-icon">⚡</span><span class="nav-label">Arbitragem</span><span class="nav-badge" id="badgeArbCount">0</span></button>
+        <button class="nav-item" data-tab="bridges"><span class="nav-icon">🌉</span><span class="nav-label">Pontes, Receitas & Std</span><span class="nav-badge" id="badgeRecipeCount">0</span></button>
+        <button class="nav-item" data-tab="spreads"><span class="nav-icon">📊</span><span class="nav-label">Spreads & MM</span><span class="nav-badge" id="badgeSpreadCount">0</span></button>
+        <button class="nav-item" data-tab="orders"><span class="nav-icon">📌</span><span class="nav-label">Ordens na Ange</span><span class="nav-badge" id="badgeOrdersCount">0/10</span></button>
+        <button class="nav-item" data-tab="market"><span class="nav-icon">📈</span><span class="nav-label">Mercado & Heatmap</span><span class="nav-badge hidden" id="badgeAlertHit">!</span></button>
+        <button class="nav-item" data-tab="calculator"><span class="nav-icon">🧮</span><span class="nav-label">Calc., OCR & Gold/h</span></button>
+        <button class="nav-item" data-tab="clipboard"><span class="nav-icon">📋</span><span class="nav-label">Ctrl+C & Dump Tab</span><span class="nav-badge hidden" id="badgeDumpCount">0</span></button>
+        <button class="nav-item" data-tab="journal"><span class="nav-icon">💰</span><span class="nav-label">Diário & Paper Mode</span></button>
+        <button class="nav-item" data-tab="settings"><span class="nav-icon">⚙️</span><span class="nav-label">Config, Temas & API</span></button>
+
+        <div class="sidebar-footer">
+          <button id="btnShowOnboarding" class="btn-chip" style="justify-content:center;width:100%">🎓 Guia 10 Div (<span id="onbProgressMini">0/5</span>)</button>
+          <div class="hotkey-card">
+            <div class="hotkey-title">ATALHOS GLOBAIS</div>
+            <div class="hotkey-row"><kbd id="hkLblToggle">Alt+Q</kbd><span>Mostrar / Ocultar</span></div>
+            <div class="hotkey-row"><kbd id="hkLblMini">Alt+W</kbd><span>Mini HUD</span></div>
+            <div class="hotkey-row"><kbd id="hkLblClick">Alt+E</kbd><span>Click-Through</span></div>
+            <div class="hotkey-row"><kbd id="hkLblClip">Alt+D</kbd><span>Checar Ctrl+C</span></div>
+            <div class="hotkey-row"><kbd id="hkLblOcr">Alt+S</kbd><span>Ler Ange (OCR)</span></div>
+          </div>
+          <div class="zone-pill hidden" id="zoneStatusPill">📍 Zona: —</div>
+          <div class="market-meta" id="marketMetaStats">Aguardando API...</div>
+        </div>
+      </nav>
+
+      <main class="content">
+        <!-- ===================== TAB 1: ARBITRAGE ===================== -->
+        <section id="tab-arbitrage" class="tab-panel active">
+          <!-- Interactive Onboarding Checklist (#13) -->
+          <div id="onboardingBanner" class="onboarding-banner hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span style="font-weight:800;color:var(--gold-bright)">🎓 Guia Rápido: Seus Primeiros 10 Divines na Ange (<span id="onbProgressLabel">0/5</span>)</span>
+              <button id="btnDismissOnboarding" class="icon-btn" style="width:20px;height:20px;font-size:10px" title="Fechar guia">✕</button>
+            </div>
+            <div class="onb-steps" id="onbStepsList"></div>
+          </div>
+
+          <div class="preset-bar">
+            <span class="preset-title">PRESETS:</span>
+            <button class="preset-btn" data-preset="safe">🐢 Ultra-Seguro</button>
+            <button class="preset-btn active" data-preset="balanced">⚖️ Balanceado</button>
+            <button class="preset-btn" data-preset="lowgold">🪙 Pouco Gold</button>
+            <button class="preset-btn" data-preset="highprofit">🔥 Alto Lucro (Omens)</button>
+            <button id="btnToggleGoldPlan" class="btn-chip" style="margin-left:auto">🧠 Plano Ótimo p/ seu Gold</button>
+          </div>
+
+          <div id="goldPlanBanner" class="gold-plan-banner hidden"></div>
+
+          <div class="filter-bar">
+            <div class="field"><label>Moeda Base</label>
+              <select id="arbBaseCurrency"><option value="divine">Divine Orb</option><option value="exalted">Exalted Orb</option><option value="chaos">Chaos Orb</option></select>
+            </div>
+            <div class="field field-xs"><label>Capital</label><input type="number" id="arbCapital" value="10" min="1" step="1" /></div>
+            <div class="field field-sm"><label>Seu Gold Disp.</label><input type="number" id="arbGoldBudget" value="250000" min="5000" step="25000" /></div>
+            <div class="field field-sm"><label>Passos</label>
+              <select id="arbMaxHops"><option value="3">3 Passos</option><option value="4">3–4 Passos</option></select>
+            </div>
+            <div class="field field-xs"><label>Vol. Mín</label><input type="number" id="arbMinVol" value="3000" min="0" step="500" /></div>
+            <div class="field field-xs"><label>Slip %/h</label><input type="number" id="arbSlippage" value="0.25" min="0" max="5" step="0.05" /></div>
+            <div class="field field-xs"><label>Ex/10k G</label><input type="number" id="arbGoldCostEx" value="0" min="0" max="100" step="1" /></div>
+            <div class="field"><label>Ordenar Por</label>
+              <select id="arbSortBy">
+                <option value="score">Score Inteligente</option>
+                <option value="goldBudget">Melhor p/ Meu Gold</option>
+                <option value="profitEx">Maior Lucro (Ex/Div)</option>
+                <option value="profitPct">Maior Lucro %</option>
+                <option value="goldEfficiency">Eficiência Ex/10k Gold</option>
+                <option value="liquidity">Maior Liquidez</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="category-pills" id="arbCategoryPills"></div>
+
+          <div class="split-view">
+            <div class="list-pane">
+              <div class="pane-header">
+                <span>Rotas Lucrativas (<b id="arbResultCount">0</b>)</span>
+                <span class="hint-text">Inclui Pump Guard 🛡️ + Consistência</span>
+              </div>
+              <div id="arbList" class="cards-scroll"></div>
+            </div>
+            <div class="detail-pane" id="arbPlaybook">
+              <div class="empty-state"><div class="empty-icon">⚡</div><h3>Selecione uma Rota</h3><p>Clique numa rota para abrir o Playbook e o Modo Flutuante Ange Companion.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 2: BRIDGES, RECIPES & STANDARD COMPARATOR (#6) ===================== -->
+        <section id="tab-bridges" class="tab-panel">
+          <div class="subtab-bar">
+            <div class="subtabs">
+              <button class="subtab-btn active" data-bsub="bridge">🌉 Conversor de Stash</button>
+              <button class="subtab-btn" data-bsub="recipes">⚒️ Receitas 3→1 & Boss Keys</button>
+              <button class="subtab-btn" data-bsub="standard">🌍 Liga vs. Standard (End-of-League)</button>
+            </div>
+          </div>
+
+          <div id="bridgeSubView" class="sub-view-col">
+            <div class="filter-bar">
+              <div class="field"><label>Eu Tenho</label><select id="brFromCurrency"><option value="exalted" selected>Exalted Orb</option><option value="chaos">Chaos Orb</option><option value="divine">Divine Orb</option></select></div>
+              <div class="field field-sm"><label>Quantidade</label><input type="number" id="brAmount" value="2000" min="1" step="100" /></div>
+              <div class="field"><label>Eu Quero</label><select id="brToCurrency"><option value="divine" selected>Divine Orb</option><option value="exalted">Exalted Orb</option><option value="chaos">Chaos Orb</option></select></div>
+              <div class="field field-sm"><label>Vol. Mín</label><input type="number" id="brMinVol" value="3000" min="0" step="500" /></div>
+              <button id="btnSwapBridgeDir" class="btn-chip" style="height:30px">⇄ Inverter</button>
+              <div id="bridgeDirectSummary" class="bridge-direct-chip">Troca Direta: —</div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Ponte</th><th>Passo 1</th><th>Passo 2</th><th>Você Recebe</th><th>Ganho Extra</th><th>Gold Total</th><th>Vol/h</th><th>Ação</th></tr></thead>
+                <tbody id="bridgeTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="recipesSubView" class="sub-view-col hidden">
+            <div class="filter-bar">
+              <div class="field"><label>Tipo</label>
+                <select id="recTypeFilter">
+                  <option value="all">Todas Receitas</option>
+                  <option value="boss-key">🗝️ 300x Splinters → Boss Key</option>
+                  <option value="essence-3to1">🔮 Reforge 3→1 Essences</option>
+                  <option value="delirium-3to1">🌫️ Reforge 3→1 Delirium</option>
+                  <option value="rune-3to1">🪨 Reforge 3→1 Runes</option>
+                  <option value="catalyst-3to1">🧪 Reforge 3→1 Catalysts</option>
+                  <option value="shard">✨ 10x Shards → Orb</option>
+                </select>
+              </div>
+              <div class="field"><label>Filtro</label><select id="recProfitOnly"><option value="profit">Apenas Lucrativas</option><option value="all">Mostrar Todas</option></select></div>
+              <div class="field field-sm"><label>Vol. Mín</label><input type="number" id="recMinVol" value="300" min="0" step="100" /></div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Tipo</th><th>Insumo</th><th>Resultado</th><th>Custo</th><th>Venda</th><th>Lucro</th><th>ROI %</th><th>Ex/10k Gold</th><th>Ação</th></tr></thead>
+                <tbody id="recipesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Multi-League Comparator (#6) -->
+          <div id="standardSubView" class="sub-view-col hidden">
+            <div class="info-strip" style="display:flex;justify-content:space-between;align-items:center">
+              <span>🌍 <b>Investimento End-of-League:</b> Compara o preço em Divines na liga atual vs. <b>Standard</b> para descobrir itens que multiplicam de valor na migração.</span>
+              <button id="btnRefreshStandard" class="btn-chip">↻ Atualizar Standard</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Item</th><th>Categoria</th><th>Preço na Liga (Div)</th><th>Preço na Standard (Div)</th><th>Multiplicador</th><th>Lucro/un (Div)</th><th>Vol. Liga/h</th></tr></thead>
+                <tbody id="standardTableBody"><tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-dim)">Clique na aba para comparar com Standard...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 3: SPREADS & MARKET MAKING ===================== -->
+        <section id="tab-spreads" class="tab-panel">
+          <div class="subtab-bar">
+            <div class="subtabs">
+              <button class="subtab-btn active" data-subtab="cross">🔀 Cross-Currency Flips</button>
+              <button class="subtab-btn" data-subtab="mm">🏦 Market Making Passivo (Ange)</button>
+            </div>
+            <div class="field field-inline"><label>Vol. Mín (Ex)</label><input type="number" id="spreadMinVol" value="3000" min="0" step="500" /></div>
+          </div>
+
+          <div id="spreadCrossView" class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Item</th><th>Comprar Com</th><th>Vender Por</th><th>Spread %</th><th>Lucro/un</th><th>Gold/un</th><th>Ex/10k Gold</th><th>Vol/h</th><th>Ações</th></tr></thead>
+              <tbody id="spreadCrossBody"></tbody>
+            </table>
+          </div>
+          <div id="spreadMmView" class="table-wrap hidden">
+            <div class="info-strip">💡 Deixe ordens limite de Compra (Bid) e Venda (Ask) na Ange enquanto farma e acompanhe na aba <b>Ordens na Ange</b>.</div>
+            <table class="data-table">
+              <thead><tr><th>Item</th><th>Cotação</th><th>Bid</th><th>Ask</th><th>Spread</th><th>Lucro/un</th><th>Ex/10k Gold</th><th>Giro</th><th>Ações</th></tr></thead>
+              <tbody id="spreadMmBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 4: ACTIVE ANGE ORDERS ===================== -->
+        <section id="tab-orders" class="tab-panel">
+          <div class="split-view split-orders">
+            <div class="card-panel">
+              <h3 class="panel-title">📌 Registrar Ordem na Ange</h3>
+              <p class="panel-desc">Monitore seus 10 slots da Ange contra o mercado vivo para detectar <b>Undercut</b> ou <b>Provável Fill</b>.</p>
+              <div class="form-grid">
+                <div class="field field-span2"><label>Item</label><select id="ordItemSelect"></select></div>
+                <div class="field"><label>Lado</label><select id="ordSide"><option value="buy">🟢 COMPRA (Bid)</option><option value="sell">🔵 VENDA (Ask)</option></select></div>
+                <div class="field"><label>Cotação</label><select id="ordQuote"><option value="divine">Divine Orb</option><option value="chaos">Chaos Orb</option><option value="exalted">Exalted Orb</option></select></div>
+                <div class="field"><label>Seu Preço/un</label><input type="number" id="ordPrice" value="1" min="0" step="0.01" /></div>
+                <div class="field"><label>Quantidade</label><input type="number" id="ordQty" value="5" min="1" step="1" /></div>
+                <div class="field"><label>Lucro Est. (Ex)</label><input type="number" id="ordEstProfitEx" value="150" step="10" /></div>
+                <div class="field"><label>Gold Pago</label><input type="number" id="ordGold" value="5000" step="500" /></div>
+              </div>
+              <label class="toggle-inline" style="margin-top:8px"><input type="checkbox" id="ordIsPaper" /> 🧪 Marcar como Simulação (Paper Trading)</label>
+              <button id="btnSaveOrder" class="btn-primary btn-full" style="margin-top:8px">+ Adicionar ao Slot da Ange</button>
+            </div>
+            <div class="list-pane">
+              <div class="pane-header"><span>📋 Minhas Ordens Ativas (<b id="ordersSlotLabel">0 / 10</b>)</span><span class="hint-text">Alerta automático de undercut</span></div>
+              <div id="activeOrdersList" class="cards-scroll"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 5: MARKET, 48H CHART, HEATMAP 7D (#4) & MOMENTUM ===================== -->
+        <section id="tab-market" class="tab-panel">
+          <div class="subtab-bar">
+            <div class="subtabs">
+              <button class="subtab-btn active" data-msub="catalog">📊 Catálogo, Gráfico 48h, Heatmap 7d & Watchlist</button>
+              <button class="subtab-btn" data-msub="momentum">🔥 Momentum 1h / 6h / 24h & Buy the Dip</button>
+            </div>
+            <button id="btnRefreshMomentum" class="btn-chip hidden">↻ Atualizar Momentum</button>
+          </div>
+
+          <div id="marketCatalogView" class="sub-view-col">
+            <div class="filter-bar">
+              <div class="field field-grow"><label>Buscar Moeda / Omen / Essence</label><input type="text" id="marketSearch" placeholder="Ex: Divine, Omen of Light, Annulment..." /></div>
+              <div class="field"><label>Categoria</label><select id="marketCatFilter"><option value="all">Todas Categorias</option></select></div>
+              <div class="field"><label>Ordenar Por</label>
+                <select id="marketSortBy">
+                  <option value="volume">Maior Volume</option><option value="price">Maior Preço</option>
+                  <option value="turnover">Maior Giro</option><option value="changeUp">Maior Alta (7d)</option><option value="changeDown">Maior Queda (7d)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="split-view split-market">
+              <div class="list-pane"><div id="marketList" class="cards-scroll"></div></div>
+              <div class="detail-pane market-right">
+                <div id="itemChartPanel" class="chart-box">
+                  <div class="empty-state small"><div class="empty-icon">📈</div><p>Clique em um item para abrir o <b>Gráfico 48h</b> e o <b>Heatmap de Melhor Horário (7 dias)</b>.</p></div>
+                </div>
+                <div class="watchlist-box">
+                  <div class="pane-header"><span>🔔 Watchlist & Alertas</span><label class="toggle-inline"><input type="checkbox" id="chkSoundAlerts" checked /> Som</label></div>
+                  <div id="watchlistItems" class="watchlist-scroll"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="marketMomentumView" class="table-wrap hidden">
+            <div class="info-strip">⚡ <b>Momentum Curto (1h / 6h / 24h):</b> Detecta <b>Buy the Dip</b> e <b>Breakouts</b> nas 26 moedas mais líquidas.</div>
+            <table class="data-table">
+              <thead><tr><th>Item</th><th>Sinal</th><th>Preço Atual</th><th>1h %</th><th>6h %</th><th>24h %</th><th>Posição 24h</th><th>Curva 16h</th><th>Ação</th></tr></thead>
+              <tbody id="momentumTableBody"><tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-dim)">Clique para carregar...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 6: ANGE CALCULATOR, OCR (#1) & GOLD BALANCE (#5) ===================== -->
+        <section id="tab-calculator" class="tab-panel">
+          <div class="subtab-bar">
+            <div class="subtabs">
+              <button class="subtab-btn active" data-csub="orderbook">🧮 Calculadora Order Book + OCR Ao Vivo</button>
+              <button class="subtab-btn" data-csub="goldbalance">⚖️ Equilíbrio: Farm de Gold vs. Flip na Ange</button>
+            </div>
+            <button id="btnOpenOcr" class="btn-secondary">📸 Ler Order Book da Ange (OCR • Alt+S)</button>
+          </div>
+
+          <div id="calcOrderbookView" class="calc-grid">
+            <div class="card-panel">
+              <h3 class="panel-title">🧮 Simulador de Spread & Taxa de Gold</h3>
+              <p class="panel-desc">Digite os valores do Order Book ou aperte <b>Alt+S</b> na tela da Ange para ler via OCR local.</p>
+              <div class="form-grid">
+                <div class="field field-span2"><label>Item</label><select id="calcItemSelect"></select></div>
+                <div class="field"><label>Cotação</label><select id="calcQuoteSelect"><option value="divine">Divine Orb</option><option value="chaos">Chaos Orb</option><option value="exalted">Exalted Orb</option></select></div>
+                <div class="field"><label>Quantidade</label><input type="number" id="calcQty" value="5" min="1" step="1" /></div>
+                <div class="field"><label>Compra (Bid)</label><input type="number" id="calcBuyPrice" value="18.5" min="0" step="0.01" /></div>
+                <div class="field"><label>Venda (Ask)</label><input type="number" id="calcSellPrice" value="19.5" min="0" step="0.01" /></div>
+                <div class="field"><label>Gold/un Item</label><input type="number" id="calcItemGold" value="500" min="0" step="10" /></div>
+                <div class="field"><label>Gold/un Cotação</label><input type="number" id="calcQuoteGold" value="800" min="0" step="10" /></div>
+                <div class="field field-span2"><label>Custo de Oportunidade Gold (Ex / 10k Gold)</label><input type="number" id="calcGoldOpp" value="0" min="0" step="1" /></div>
+              </div>
+              <div style="display:flex;gap:7px;margin-top:9px">
+                <button id="btnCalcSaveGold" class="btn-chip" style="flex:1;justify-content:center">💾 Salvar Gold/un</button>
+                <button id="btnCalcToOrder" class="btn-secondary" style="flex:1">📌 Criar Ordem na Ange</button>
+              </div>
+            </div>
+            <div class="card-panel">
+              <h3 class="panel-title">📊 Resultado Líquido</h3>
+              <div id="calcVerdict" class="verdict-banner verdict-elite">🟢 ELITE</div>
+              <div class="kpi-grid-2">
+                <div class="kpi-card"><div class="kpi-label">Spread Bruto</div><div class="kpi-val text-gold" id="calcResSpread">+0.00%</div></div>
+                <div class="kpi-card"><div class="kpi-label">Lucro em Divines</div><div class="kpi-val text-div" id="calcResDiv">+0.00 Div</div></div>
+                <div class="kpi-card"><div class="kpi-label">Lucro em Exalted</div><div class="kpi-val text-green" id="calcResEx">+0 Ex</div></div>
+                <div class="kpi-card"><div class="kpi-label">Custo Total Gold</div><div class="kpi-val text-amber" id="calcResGold">0 Gold</div></div>
+                <div class="kpi-card"><div class="kpi-label">Eficiência Gold</div><div class="kpi-val" id="calcResEff">0 Ex / 10k</div></div>
+                <div class="kpi-card"><div class="kpi-label">Lucro pós-Gold</div><div class="kpi-val text-green" id="calcResNetEx">+0 Ex</div></div>
+              </div>
+              <div class="calc-breakdown" id="calcBreakdown"></div>
+              <button id="btnCalcLogTrade" class="btn-primary btn-full">✓ Registrar no Diário</button>
+            </div>
+          </div>
+
+          <!-- Gold Farm vs Flip Balance (#5) -->
+          <div id="calcGoldBalanceView" class="calc-grid hidden">
+            <div class="card-panel">
+              <h3 class="panel-title">⚖️ Equilíbrio: Farm de Mapas vs. Flipping na Ange</h3>
+              <p class="panel-desc">Descubra quanto seu Gold farmado em mapas realmente vale em Divines quando convertido em flips eficientes na Ange.</p>
+              <div class="form-grid">
+                <div class="field field-span2"><label>Seu Farm de Gold em Mapas (Gold / hora)</label><input type="number" id="gbGoldPerHour" value="250000" min="10000" step="25000" /></div>
+                <div class="field"><label>Loot Base do Mapa (Div / h)</label><input type="number" id="gbMapLootDiv" value="2.5" min="0" step="0.5" /></div>
+                <div class="field"><label>Eficiência do Flip (Ex / 10k Gold)</label><input type="number" id="gbFlipEff" value="120" min="1" step="5" /></div>
+              </div>
+              <button id="btnGbUseTopRoute" class="btn-chip" style="margin-top:10px">⚡ Puxar Eficiência da Top #1 Rota Atual</button>
+            </div>
+            <div class="card-panel">
+              <h3 class="panel-title">💎 Seu Rendimento Combinado Real</h3>
+              <div class="kpi-grid-2">
+                <div class="kpi-card"><div class="kpi-label">Valor do Gold Farmado / h</div><div class="kpi-val text-amber" id="gbResGoldDiv">+0.00 Div/h</div></div>
+                <div class="kpi-card"><div class="kpi-label">Ciclo Combinado (Mapa + Ange)</div><div class="kpi-val text-div" id="gbResCombined">0.00 Div/h</div></div>
+                <div class="kpi-card"><div class="kpi-label">Ganho vs. Só Farmar Mapas</div><div class="kpi-val text-green" id="gbResUplift">+0%</div></div>
+                <div class="kpi-card"><div class="kpi-label">Mapas p/ Sustentar 1h de Flip</div><div class="kpi-val text-gold" id="gbResMinutes">0 min</div></div>
+              </div>
+              <div class="calc-breakdown" id="gbExplanation"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 7: CLIPBOARD + DUMP TAB COUNTER (#8) ===================== -->
+        <section id="tab-clipboard" class="tab-panel">
+          <div class="clip-header-bar">
+            <div>
+              <h3 class="panel-title">📋 Inspetor Ctrl+C & Avaliador de Dump Tab</h3>
+              <p class="panel-desc">Dê <b>Ctrl+C</b> nas moedas/Omens/fragmentos do seu inventário ou stash para avaliar item por item e somar automaticamente o valor total do seu loot!</p>
+            </div>
+            <div class="clip-controls">
+              <label class="toggle-inline"><input type="checkbox" id="chkClipboardWatch" checked /> Monitorar Ctrl+C</label>
+              <label class="toggle-inline"><input type="checkbox" id="chkDumpAutoAdd" checked /> 🧺 Somar no Dump Tab</label>
+              <button id="btnInspectClipNow" class="btn-secondary">Ler Agora</button>
+              <button id="btnTestClipSample" class="btn-chip">Testar</button>
+            </div>
+          </div>
+
+          <div class="split-view split-dump">
+            <div id="clipboardResult" class="clip-result-area">
+              <div class="empty-state"><div class="empty-icon">📋</div><h3>Aguardando Ctrl+C no PoE 2</h3><p>Passe o mouse sobre qualquer moeda e aperte <code>Ctrl+C</code>.</p></div>
+            </div>
+
+            <!-- Dump Tab Accumulator (#8) -->
+            <div class="list-pane">
+              <div class="pane-header">
+                <span>🧺 Carrinho Dump Tab (<b id="dumpItemCount">0</b> itens)</span>
+                <button id="btnClearDump" class="btn-chip btn-danger-soft">Limpar</button>
+              </div>
+              <div class="dump-total-bar">
+                <div><span class="text-dim" style="font-size:10.5px">TOTAL ACUMULADO</span><div class="text-div" style="font-size:17px;font-weight:800" id="dumpTotalDiv">0.00 Divines</div></div>
+                <div style="text-align:right"><span class="text-gold" style="font-size:13px;font-weight:700" id="dumpTotalEx">0 Exalted</span></div>
+              </div>
+              <div id="dumpItemsList" class="cards-scroll"></div>
+              <div style="padding:8px;border-top:1px solid rgba(255,255,255,0.07)">
+                <button id="btnLogDumpToJournal" class="btn-primary btn-full">✓ Registrar Valor do Loot no Diário</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 8: JOURNAL & PAPER TRADING (#10) ===================== -->
+        <section id="tab-journal" class="tab-panel">
+          <div class="subtab-bar">
+            <div class="subtabs">
+              <button class="subtab-btn active" data-jmode="real">💰 Conta Real (Divines Reais)</button>
+              <button class="subtab-btn" data-jmode="paper">🧪 Paper Trading (Simulação)</button>
+              <button class="subtab-btn" data-jmode="all">📊 Todos Registros</button>
+            </div>
+            <button id="btnExportCsv" class="btn-chip">📥 Exportar CSV</button>
+          </div>
+
+          <div class="journal-kpis">
+            <div class="kpi-card"><div class="kpi-label">Lucro Total (Divines)</div><div class="kpi-val text-div" id="jTotalDiv">0.00 Div</div></div>
+            <div class="kpi-card"><div class="kpi-label">Lucro Total (Exalted)</div><div class="kpi-val text-green" id="jTotalEx">0 Ex</div></div>
+            <div class="kpi-card"><div class="kpi-label">Ritmo de Farm</div><div class="kpi-val text-gold" id="jDivPerHour">0.00 Div/h</div></div>
+            <div class="kpi-card"><div class="kpi-label">Eficiência Real Gold</div><div class="kpi-val text-amber" id="jGoldEff">—</div></div>
+          </div>
+
+          <div class="goal-card">
+            <div class="goal-top">
+              <span>🎯 Meta de Riqueza (Real): <b id="jGoalLabel">0.00 / 100 Divines</b></span>
+              <div class="field-inline"><label>Meta (Div):</label><input type="number" id="jGoalInput" value="100" min="1" step="10" style="width:72px" /></div>
+            </div>
+            <div class="progress-track"><div id="jGoalBar" class="progress-fill" style="width: 0%"></div></div>
+          </div>
+
+          <div class="split-view split-journal">
+            <div class="card-panel" style="overflow-y:auto">
+              <h3 class="panel-title">📈 Curva de Evolução Patrimonial</h3>
+              <div id="jEquityChart" class="equity-chart-wrap"></div>
+              <h3 class="panel-title" style="margin-top:9px">🏆 Top Flips Mais Lucrativos</h3>
+              <div id="jTopRanking" class="ranking-list"></div>
+              <h3 class="panel-title" style="margin-top:10px">➕ Registrar Operação</h3>
+              <div class="form-grid">
+                <div class="field field-span2"><label>Descrição</label><input type="text" id="jNewLabel" placeholder="Ex: Flip Omen of Light" /></div>
+                <div class="field"><label>Lucro (Div)</label><input type="number" id="jNewDiv" value="0" step="0.1" /></div>
+                <div class="field"><label>ou Lucro (Ex)</label><input type="number" id="jNewEx" value="0" step="10" /></div>
+                <div class="field"><label>Gold Gasto</label><input type="number" id="jNewGold" value="0" step="1000" /></div>
+                <div class="field" style="justify-content:flex-end"><label class="toggle-inline"><input type="checkbox" id="jNewPaper" /> 🧪 Simulação</label></div>
+              </div>
+              <button id="btnAddManualTrade" class="btn-primary btn-full" style="margin-top:8px">Salvar Operação</button>
+            </div>
+
+            <div class="card-panel journal-history-panel">
+              <div class="pane-header">
+                <span>📜 Histórico (<b id="jTradeCount">0</b>)</span>
+                <div style="display:flex;gap:5px">
+                  <button id="btnClearPaperTrades" class="btn-chip">Limpar Simulações</button>
+                  <button id="btnClearTrades" class="btn-chip btn-danger-soft">Limpar Tudo</button>
+                </div>
+              </div>
+              <div id="jTradeList" class="cards-scroll"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== TAB 9: SETTINGS, THEMES (#11), WEBHOOKS (#9), FOCUS (#7), BACKUP (#12), API HEALTH (#2) ===================== -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="settings-grid">
+            <!-- Left Column: Appearance, Focus Auto-Hide, Hotkeys, Client.txt -->
+            <div class="card-panel" style="overflow-y:auto">
+              <h3 class="panel-title">🎨 Tema Visual, Escala & Comportamento</h3>
+              <div class="form-grid">
+                <div class="field">
+                  <label>Tema do Overlay</label>
+                  <select id="cfgTheme">
+                    <option value="obsidian">◆ Wraeclast Obsidian Gold</option>
+                    <option value="divine">💎 Divine Azure Night</option>
+                    <option value="minimal">⬛ High-Contrast Minimal</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Escala (1080p / 1440p / 4K)</label>
+                  <select id="cfgUiScale">
+                    <option value="0.85">85% (Compacto 1080p)</option>
+                    <option value="1">100% (Padrão)</option>
+                    <option value="1.15">115% (Grande 1440p/4K)</option>
+                  </select>
+                </div>
+              </div>
+              <label class="toggle-inline" style="margin-top:8px">
+                <input type="checkbox" id="cfgFocusAutoHide" /> <b>👁️ Auto-Ocultar fora do Path of Exile 2 (Focus-Aware)</b>
+              </label>
+
+              <hr class="sep" />
+
+              <h3 class="panel-title">⌨️ Atalhos Globais</h3>
+              <div class="form-grid">
+                <div class="field"><label>Mostrar/Ocultar</label><input type="text" id="cfgHkToggle" value="Alt+Q" /></div>
+                <div class="field"><label>Mini HUD</label><input type="text" id="cfgHkMini" value="Alt+W" /></div>
+                <div class="field"><label>Click-Through</label><input type="text" id="cfgHkClick" value="Alt+E" /></div>
+                <div class="field"><label>Inspecionar Ctrl+C</label><input type="text" id="cfgHkClip" value="Alt+D" /></div>
+                <div class="field field-span2"><label>Capturar Ange (OCR)</label><input type="text" id="cfgHkOcr" value="Alt+S" /></div>
+              </div>
+              <button id="btnSaveHotkeys" class="btn-primary btn-full" style="margin-top:8px">Aplicar Atalhos</button>
+
+              <hr class="sep" />
+
+              <h3 class="panel-title">🗺️ Auto-Zona via Client.txt (Somente Leitura)</h3>
+              <label class="toggle-inline" style="margin-bottom:6px"><input type="checkbox" id="cfgClientLogEnabled" /> <b>Ativar Detecção de Zona</b></label>
+              <div style="display:flex;gap:6px;margin-bottom:6px">
+                <input type="text" id="cfgClientLogPath" placeholder="logs\Client.txt" style="flex:1;background:#080a10;color:#eceff4;border:1px solid #334155;border-radius:6px;padding:5px 7px;font-size:11px" readonly />
+                <button id="btnPickClientLog" class="btn-chip">Procurar</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px">
+                <label class="toggle-inline"><input type="checkbox" id="cfgAutoShowHub" checked /> Mostrar ao entrar na Hideout / Kingsmarch</label>
+                <label class="toggle-inline"><input type="checkbox" id="cfgAutoHideMap" checked /> Mini HUD + Click-Through ao entrar em Mapas</label>
+              </div>
+            </div>
+
+            <!-- Right Column: Webhooks, API Health, Gold Overrides & Backup -->
+            <div class="card-panel" style="overflow-y:auto">
+              <h3 class="panel-title">🔔 Notificações Windows & Webhooks (Discord / Telegram)</h3>
+              <label class="toggle-inline" style="margin-bottom:6px"><input type="checkbox" id="cfgDesktopNotif" checked /> Notificações Nativas do Windows</label>
+              <label class="toggle-inline" style="margin-bottom:8px"><input type="checkbox" id="cfgNotifyHighArb" /> Alertar automaticamente rotas Score ≥ 85 e lucro ≥ 12%</label>
+              <div class="form-grid">
+                <div class="field field-span2"><label>Discord Webhook URL (opcional)</label><input type="text" id="cfgDiscordWebhook" placeholder="https://discord.com/api/webhooks/..." /></div>
+                <div class="field"><label>Telegram Bot Token</label><input type="password" id="cfgTgToken" placeholder="123456:ABC..." /></div>
+                <div class="field"><label>Telegram Chat ID</label><input type="text" id="cfgTgChatId" placeholder="987654321" /></div>
+              </div>
+              <div style="display:flex;gap:7px;margin-top:8px">
+                <button id="btnSaveAlerts" class="btn-primary" style="flex:1">Salvar Alertas</button>
+                <button id="btnTestWebhook" class="btn-secondary" style="flex:1">🔔 Testar Alerta</button>
+              </div>
+
+              <hr class="sep" />
+
+              <h3 class="panel-title">📡 Saúde das APIs & Backup de Perfil</h3>
+              <div id="apiHealthBox" class="calc-breakdown" style="margin-bottom:8px">Verificando APIs...</div>
+              <div style="display:flex;gap:7px;margin-bottom:10px">
+                <button id="btnExportProfile" class="btn-chip" style="flex:1;justify-content:center">📤 Exportar Backup (.json)</button>
+                <button id="btnImportProfile" class="btn-chip" style="flex:1;justify-content:center">📥 Restaurar Backup (.json)</button>
+              </div>
+
+              <h3 class="panel-title">🪙 Taxas de Gold Customizadas</h3>
+              <div style="display:flex;gap:6px;margin-bottom:7px">
+                <select id="cfgGoldItemSelect" style="flex:1;background:#080a10;color:#eceff4;border:1px solid #334155;border-radius:6px;padding:5px"></select>
+                <input type="number" id="cfgGoldValue" value="800" min="0" step="10" style="width:76px;background:#080a10;color:#f4d684;border:1px solid #334155;border-radius:6px;padding:5px" />
+                <button id="btnAddGoldOverride" class="btn-primary" style="padding:5px 10px">Salvar</button>
+              </div>
+              <div id="goldOverridesList" class="cards-scroll" style="max-height:110px;border:1px solid rgba(255,255,255,0.07);border-radius:6px"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

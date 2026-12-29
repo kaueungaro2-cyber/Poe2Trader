@@ -1,0 +1,54 @@
+{
+  "name": "exilevault-poe2-overlay",
+  "version": "3.0.0",
+  "description": "ExileVault v3 — Overlay Quantitativo de Arbitragem, OCR da Ange, Heatmap 7d, Spreads, Receitas e Lucro para Path of Exile 2 (100% GGG-Compliant)",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "node scripts/launch.js",
+    "test:engine": "node tests/test-engine.js",
+    "icons": "node scripts/generate-icons.js",
+    "build:exe": "node scripts/generate-icons.js && electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.exilevault.poe2overlay",
+    "productName": "ExileVault PoE2 Overlay",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "ExileVault-PoE2-Overlay-Portable.exe"
+    }
+  },
+  "keywords": [
+    "poe2",
+    "path-of-exile-2",
+    "overlay",
+    "currency-exchange",
+    "arbitrage",
+    "trading"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
+  }
+}
