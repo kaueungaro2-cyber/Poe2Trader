@@ -1,0 +1,63 @@
+name: Build & Publish Portable Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run syntax verification
+        run: |
+          node --check src/main/main.js
+          node --check src/main/preload.js
+          node --check src/renderer/app.js
+          node --check src/services/arbitrageEngine.js
+          node --check src/services/marketApi.js
+
+      - name: Build Portable Windows Executable
+        run: npm run build:exe
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ExileVault ${{ github.ref_name }} — PoE 2 Quantitative Overlay
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## ◆ ExileVault — Overlay Quantitativo para Path of Exile 2 (100% GGG-Legal)
+
+            ### Download Rápido (Windows 64-bit Portátil)
+            Baixe **`ExileVault-PoE2-Overlay-Portable.exe`** nos Assets abaixo e execute diretamente (sem precisar instalar Node.js).
+
+            ### Destaques
+            - ⚡ Arbitragem 3 e 4 Passos + Gold Budget Optimizer + Pump & Dump Guard
+            - 📸 Leitor Passivo de Order Book da Ange via OCR Local (`Alt+S`)
+            - 🌉 Conversor Inteligente de Stash + Receitas 3→1 & Boss Keys + Comparador Liga vs. Standard
+            - 📊 Spreads, Market Making Passivo & Gestor de 10 Slots na Ange (Alerta de Undercut)
+            - 📈 Gráficos 48h, Heatmap 7 Dias (Melhor Hora Compra/Venda) & Momentum 1h/6h/24h
+            - 📋 Inspetor `Ctrl+C` + Carrinho Dump Tab + Diário Real & Paper Trading + Exportação CSV
+            - 👁️ Auto-Ocultar fora do PoE 2 + Auto-Zona via `Client.txt` + 3 Temas + Webhooks Discord/Telegram
+          files: |
+            dist/ExileVault-PoE2-Overlay-Portable.exe
